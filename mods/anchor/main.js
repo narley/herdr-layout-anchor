@@ -113,7 +113,9 @@ function bgChildren(all) {
     if (!s.parent) continue;
     const machine = t.address.includes("/") ? `${t.address.split("/")[0]}/` : "";
     const key = `${machine}${s.parent}`;
-    const status = detachedFrom(t) ? "detached" : s.state === "working" || s.state === "busy" ? "working" : /input|wait|block/.test(s.state ?? "") ? "blocked" : "idle";
+    // a worker resumed in a terminal of its own (stats.fg) reports its live state like any agent
+    const fg = s.fg ? agents().find((a) => a.address === t.address)?.status : null;
+    const status = detachedFrom(t) ? "detached" : fg ? (fg === "working" || fg === "blocked" ? fg : "idle") : s.state === "working" || s.state === "busy" ? "working" : /input|wait|block/.test(s.state ?? "") ? "blocked" : "idle";
     out.set(key, [...(out.get(key) ?? []), { address: t.address, app: "claude-code", status, shell: atShell(t), bg: t.labels["claude.bg"], stats: s, child: true }]);
   }
   for (const kids of out.values()) kids.sort((x, y) => String(x.stats.name ?? x.address).localeCompare(String(y.stats.name ?? y.address)));
